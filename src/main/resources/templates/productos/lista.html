@@ -1,0 +1,388 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${categoria != null} ? 'Productos de ' + ${categoria.nombre} : 'Gestión de Productos'">
+        Gestión de Productos
+    </title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin: 30px auto;
+            padding: 30px;
+        }
+        .page-header {
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .btn-action {
+            margin: 0 2px;
+            border-radius: 8px;
+            padding: 5px 10px;
+        }
+        .table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+        .stock-bajo {
+            background-color: #fff3cd !important;
+        }
+        .stock-critico {
+            background-color: #f8d7da !important;
+            font-weight: bold;
+        }
+        .badge-stock {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+        }
+        .badge-stock-normal {
+            background: #2ecc71;
+            color: white;
+        }
+        .badge-stock-bajo {
+            background: #f39c12;
+            color: white;
+        }
+        .badge-stock-critico {
+            background: #e74c3c;
+            color: white;
+        }
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+        }
+        .breadcrumb-item a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        .filtros-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-container">
+            <!-- Barra de navegación -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="/"><i class="bi bi-house"></i> Inicio</a>
+                    </li>
+                    <li th:if="${categoria != null}" class="breadcrumb-item">
+                        <a href="/productos">Productos</a>
+                    </li>
+                    <li th:if="${categoria != null}" class="breadcrumb-item active" th:text="${categoria.nombre}">
+                        Categoría
+                    </li>
+                    <li th:unless="${categoria != null}" class="breadcrumb-item active">
+                        Productos
+                    </li>
+                </ol>
+            </nav>
+
+            <!-- Encabezado -->
+            <div class="page-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-6">
+                        <i class="bi bi-box-seam text-primary"></i>
+                        <span th:text="${categoria != null} ? 'Productos de ' + ${categoria.nombre} : 'Gestión de Productos'">
+                            Gestión de Productos
+                        </span>
+                    </h1>
+                    <p class="text-muted" th:text="${categoria != null} ? 'Productos filtrados por categoría' : 'Administra tu catálogo de productos'">
+                        Administra tu catálogo de productos
+                    </p>
+                </div>
+                <a href="/productos/nuevo" class="btn btn-primary btn-lg">
+                    <i class="bi bi-plus-circle"></i> Nuevo Producto
+                </a>
+            </div>
+
+            <!-- Filtros -->
+            <div class="filtros-card">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-search"></i> Buscar por nombre:</label>
+                        <input type="text" class="form-control" id="buscarNombre" placeholder="Nombre del producto..." />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label"><i class="bi bi-tag"></i> Categoría:</label>
+                        <select class="form-select" id="filtroCategoria">
+                            <option value="">Todas las categorías</option>
+                            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label"><i class="bi bi-exclamation-triangle"></i> Estado de stock:</label>
+                        <select class="form-select" id="filtroStock">
+                            <option value="">Todos</option>
+                            <option value="normal">Stock normal (>10)</option>
+                            <option value="bajo">Stock bajo (5-10)</option>
+                            <option value="critico">Stock crítico (<5)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-secondary w-100" onclick="limpiarFiltros()">
+                            <i class="bi bi-eraser"></i> Limpiar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de productos -->
+            <div class="table-responsive">
+                <table class="table table-hover" id="tablaProductos">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Precio</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="prod : ${productos}" 
+                            th:class="${prod.stock < 5} ? 'stock-critico' : (${prod.stock < 10} ? 'stock-bajo' : '')">
+                            <td th:text="${prod.id}" class="fw-bold">1</td>
+                            <td>
+                                <strong th:text="${prod.nombre}">Producto</strong>
+                                <br />
+                                <small class="text-muted" th:text="${prod.descripcion} ?: 'Sin descripción'">Descripción</small>
+                            </td>
+                            <td>
+                                <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 5px 15px; border-radius: 20px;"
+                                      th:text="${prod.categoria.nombre}">
+                                    Categoría
+                                </span>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-success">
+                                    $ <span th:text="${#numbers.formatDecimal(prod.precio, 1, 2)}">0.00</span>
+                                </span>
+                            </td>
+                            <td th:text="${prod.stock}">0</td>
+                            <td>
+                                <span th:if="${prod.stock >= 10}" class="badge-stock badge-stock-normal">
+                                    <i class="bi bi-check-circle"></i> Normal
+                                </span>
+                                <span th:if="${prod.stock >= 5 and prod.stock < 10}" class="badge-stock badge-stock-bajo">
+                                    <i class="bi bi-exclamation-circle"></i> Stock bajo
+                                </span>
+                                <span th:if="${prod.stock < 5}" class="badge-stock badge-stock-critico">
+                                    <i class="bi bi-exclamation-triangle"></i> Crítico
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a th:href="@{'/productos/editar/' + ${prod.id}}" class="btn btn-warning btn-action" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-info btn-action" data-bs-toggle="modal"
+                                            data-bs-target="#modalStock" th:attr="data-id=${prod.id}, data-nombre=${prod.nombre}, data-stock=${prod.stock}"
+                                            onclick="cargarModalStock(this)" title="Actualizar stock">
+                                        <i class="bi bi-box"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-danger btn-action"
+                                            th:attr="data-id=${prod.id}, data-nombre=${prod.nombre}"
+                                            onclick="confirmarEliminacion(this)" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para actualizar stock -->
+    <div class="modal fade" id="modalStock" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="bi bi-box"></i> Actualizar Stock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Producto: <strong id="modalProductoNombre"></strong></p>
+                    <p>Stock actual: <strong id="modalStockActual"></strong></p>
+                    <div class="mb-3">
+                        <label class="form-label">Nuevo stock:</label>
+                        <input type="number" class="form-control" id="nuevoStock" min="0" value="0" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x"></i> Cancelar
+                    </button>
+                    <button type="button" class="btn btn-info" id="btnActualizarStock">
+                        <i class="bi bi-check-circle"></i> Actualizar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts - CON th:inline="none" para evitar que Thymeleaf procese -->
+    <script th:inline="none" src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script th:inline="none" src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="none" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script th:inline="none" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script th:inline="none" src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script th:inline="none">
+        // Variables globales
+        let productoIdActual = null;
+        let tabla;
+
+        // Función para eliminar
+        window.eliminarProducto = function(id) {
+            fetch('/api/productos/' + id, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => {
+                if (response.ok) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Eliminado!',
+                        text: 'El producto ha sido eliminado.',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => location.reload());
+                } else {
+                    return response.json().then(data => { throw new Error(data.error || 'Error al eliminar'); });
+                }
+            })
+            .catch(error => {
+                Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+            });
+        };
+
+        // Función de confirmación
+        window.confirmarEliminacion = function(button) {
+            const id = button.getAttribute('data-id');
+            const nombre = button.getAttribute('data-nombre');
+
+            Swal.fire({
+                title: '¿Eliminar producto?',
+                text: `¿Estás seguro de eliminar "${nombre}"?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) window.eliminarProducto(id);
+            });
+        };
+
+        // Función para cargar modal de stock
+        window.cargarModalStock = function(button) {
+            const id = button.getAttribute('data-id');
+            const nombre = button.getAttribute('data-nombre');
+            const stock = button.getAttribute('data-stock');
+
+            productoIdActual = id;
+            document.getElementById('modalProductoNombre').textContent = nombre;
+            document.getElementById('modalStockActual').textContent = stock;
+            document.getElementById('nuevoStock').value = stock;
+        };
+
+        // Función para limpiar filtros
+        window.limpiarFiltros = function() {
+            $('#buscarNombre').val('');
+            $('#filtroCategoria').val('');
+            $('#filtroStock').val('');
+            if (tabla) {
+                tabla.search('').columns().search('').draw();
+            }
+        };
+
+        // Inicialización cuando el DOM está listo
+        $(document).ready(function() {
+            try {
+                tabla = $('#tablaProductos').DataTable({
+                    language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' },
+                    order: [[0, 'asc']]
+                });
+
+                $('#buscarNombre').on('keyup', function() {
+                    if (tabla) tabla.column(1).search(this.value).draw();
+                });
+
+                $('#filtroCategoria').on('change', function() {
+                    if (!tabla) return;
+                    const categoriaText = $('#filtroCategoria option:selected').text();
+                    if (categoriaText === 'Todas las categorías') {
+                        tabla.column(2).search('').draw();
+                    } else {
+                        tabla.column(2).search(categoriaText).draw();
+                    }
+                });
+            } catch (e) {
+                console.error('Error inicializando DataTable:', e);
+            }
+        });
+
+        // Evento para actualizar stock
+        document.getElementById('btnActualizarStock')?.addEventListener('click', async function() {
+            const nuevoStock = document.getElementById('nuevoStock').value;
+            if (!productoIdActual) {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'No se ha seleccionado ningún producto' });
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/productos/' + productoIdActual + '/stock', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ stock: parseInt(nuevoStock) })
+                });
+
+                if (response.ok) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Stock actualizado',
+                        text: 'El stock se ha actualizado correctamente',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => location.reload());
+
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalStock'));
+                    if (modal) modal.hide();
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Error al actualizar stock');
+                }
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+            }
+        });
+    </script>
+</body>
+</html>

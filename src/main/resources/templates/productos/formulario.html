@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${producto.id == null} ? 'Nuevo Producto' : 'Editar Producto'">Formulario Producto</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .form-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin: 30px auto;
+            padding: 40px;
+            max-width: 700px;
+        }
+        
+        .form-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .form-header i {
+            font-size: 4em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .form-header h2 {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+        
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+        
+        .breadcrumb-item a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .preview-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px dashed #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="form-container">
+            <!-- Navegación -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/"><i class="bi bi-house"></i> Inicio</a></li>
+                    <li class="breadcrumb-item"><a href="/productos">Productos</a></li>
+                    <li class="breadcrumb-item active" th:text="${producto.id == null} ? 'Nuevo' : 'Editar'">
+                        Nuevo
+                    </li>
+                </ol>
+            </nav>
+            
+            <!-- Encabezado -->
+            <div class="form-header">
+                <i class="bi bi-box-seam"></i>
+                <h2 th:text="${producto.id == null} ? 'Nuevo Producto' : 'Editar Producto'">
+                    Nuevo Producto
+                </h2>
+                <p class="text-muted" th:text="${producto.id == null} ? 'Completa los datos del nuevo producto' : 'Modifica los datos del producto'">
+                    Completa los datos
+                </p>
+            </div>
+            
+            <!-- Formulario -->
+            <form action="#" th:action="${producto.id == null} ? '/api/productos' : '/api/productos/' + ${producto.id}" 
+                  th:object="${producto}" method="post" id="productoForm">
+                
+                <input type="hidden" name="_method" th:value="${producto.id == null} ? 'POST' : 'PUT'" id="methodField">
+                
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label for="nombre" class="form-label">
+                                <i class="bi bi-pencil"></i> Nombre del producto <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control form-control-lg" id="nombre" 
+                                   th:field="*{nombre}" required placeholder="Ej: Laptop HP Pavilion">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="stock" class="form-label">
+                                <i class="bi bi-box"></i> Stock <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" class="form-control form-control-lg" id="stock" 
+                                   th:field="*{stock}" required min="0" value="0">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="descripcion" class="form-label">
+                        <i class="bi bi-card-text"></i> Descripción
+                    </label>
+                    <textarea class="form-control" id="descripcion" th:field="*{descripcion}" 
+                              rows="3" placeholder="Describe el producto..."></textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="precio" class="form-label">
+                                <i class="bi bi-currency-dollar"></i> Precio <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" step="0.01" class="form-control form-control-lg" 
+                                       id="precio" th:field="*{precio}" required min="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="categoria" class="form-label">
+                                <i class="bi bi-tag"></i> Categoría <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select form-select-lg" id="categoria" 
+                                    th:field="*{categoria.id}" required>
+                                <option value="">Seleccione una categoría</option>
+                                <option th:each="cat : ${categorias}" 
+                                        th:value="${cat.id}" 
+                                        th:text="${cat.nombre}">
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vista previa -->
+                <div class="preview-card">
+                    <h5><i class="bi bi-eye"></i> Vista previa del producto</h5>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <p class="mb-1"><strong>Nombre:</strong> <span id="previewNombre">-</span></p>
+                            <p class="mb-1"><strong>Precio:</strong> $<span id="previewPrecio">0.00</span></p>
+                        </div>
+                        <div class="col-sm-6">
+                            <p class="mb-1"><strong>Categoría:</strong> <span id="previewCategoria">-</span></p>
+                            <p class="mb-1"><strong>Stock:</strong> <span id="previewStock">0</span></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary btn-submit btn-lg">
+                        <i class="bi bi-check-circle"></i> 
+                        <span th:text="${producto.id == null} ? 'Guardar Producto' : 'Actualizar Producto'">
+                            Guardar
+                        </span>
+                    </button>
+                    <a href="/productos" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-x-circle"></i> Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        // Actualizar vista previa
+        document.getElementById('nombre').addEventListener('input', function() {
+            document.getElementById('previewNombre').textContent = this.value || '-';
+        });
+        
+        document.getElementById('precio').addEventListener('input', function() {
+            document.getElementById('previewPrecio').textContent = parseFloat(this.value || 0).toFixed(2);
+        });
+        
+        document.getElementById('stock').addEventListener('input', function() {
+            document.getElementById('previewStock').textContent = this.value || 0;
+        });
+        
+        document.getElementById('categoria').addEventListener('change', function() {
+            const select = this;
+            const text = select.options[select.selectedIndex]?.text || '-';
+            document.getElementById('previewCategoria').textContent = text;
+        });
+        
+        // Inicializar vista previa
+        window.onload = function() {
+            if (document.getElementById('nombre').value) {
+                document.getElementById('previewNombre').textContent = document.getElementById('nombre').value;
+            }
+            if (document.getElementById('precio').value) {
+                document.getElementById('previewPrecio').textContent = parseFloat(document.getElementById('precio').value).toFixed(2);
+            }
+            if (document.getElementById('stock').value) {
+                document.getElementById('previewStock').textContent = document.getElementById('stock').value;
+            }
+            const select = document.getElementById('categoria');
+            if (select.value) {
+                const text = select.options[select.selectedIndex]?.text || '-';
+                document.getElementById('previewCategoria').textContent = text;
+            }
+        };
+        
+        // Enviar formulario
+        document.getElementById('productoForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const form = this;
+            const url = form.action;
+            const method = document.getElementById('methodField').value;
+            
+            const categoriaSelect = document.getElementById('categoria');
+            
+            const formData = {
+                nombre: document.getElementById('nombre').value,
+                descripcion: document.getElementById('descripcion').value,
+                precio: parseFloat(document.getElementById('precio').value),
+                stock: parseInt(document.getElementById('stock').value),
+                categoria: {
+                    id: parseInt(categoriaSelect.value)
+                }
+            };
+            
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.ok) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Éxito!',
+                        text: method === 'POST' ? 'Producto creado correctamente' : 'Producto actualizado correctamente',
+                        timer: 1500
+                    }).then(() => {
+                        window.location.href = '/productos';
+                    });
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Error al guardar');
+                }
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: error.message
+                });
+            }
+        });
+    </script>
+</body>
+</html>
